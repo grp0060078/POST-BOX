@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cricket Team Post Box</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --light: #f3f4f6;
+            --gray: #e5e7eb;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--light);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 450px;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        h2 { text-align: center; color: var(--primary); margin: 0 0 5px 0; }
+        .subtitle { text-align: center; color: #666; font-size: 0.9em; margin-bottom: 20px; }
+
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn {
+            flex: 1; padding: 12px; border: none; border-radius: 8px;
+            cursor: pointer; font-weight: bold; background: var(--gray);
+            transition: 0.3s;
+        }
+
+        .active-nirai { background: var(--success) !important; color: white; }
+        .active-kurai { background: var(--danger) !important; color: white; }
+
+        label { font-weight: bold; display: block; margin-bottom: 8px; color: #333; }
+        textarea {
+            width: 100%; padding: 12px; border: 2px solid #ddd;
+            border-radius: 8px; height: 100px; resize: none;
+            box-sizing: border-box; margin-bottom: 15px; font-size: 1rem;
+        }
+
+        .submit-btn {
+            width: 100%; padding: 15px; border: none; border-radius: 8px;
+            background: var(--primary); color: white; font-weight: bold; cursor: pointer;
+            font-size: 1rem;
+        }
+
+        /* History Section */
+        .history-section {
+            width: 100%; max-width: 450px; margin-top: 30px;
+        }
+        .history-header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            margin-bottom: 15px; border-bottom: 2px solid #ddd; padding-bottom: 5px;
+        }
+        .history-list { display: flex; flex-direction: column; gap: 10px; }
+        .history-item {
+            background: white; padding: 15px; border-radius: 8px;
+            border-left: 6px solid #ccc; font-size: 0.95em; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .item-nirai { border-left-color: var(--success); }
+        .item-kurai { border-left-color: var(--danger); }
+        .time { font-size: 0.75em; color: #888; display: block; margin-top: 8px; font-style: italic; }
+        
+        .clear-btn { 
+            font-size: 0.8em; color: #999; cursor: pointer; 
+            background: none; border: 1px solid #ccc; padding: 4px 8px; border-radius: 4px;
+        }
+        .clear-btn:hover { color: var(--danger); border-color: var(--danger); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🏏 Team Post Box</h2>
+    <p class="subtitle">Anonymously share your thoughts with the Captain.</p>
+
+    <div class="tabs">
+        <button class="tab-btn active-nirai" id="niraiBtn" onclick="showTab('nirai')">Niraigal (+)</button>
+        <button class="tab-btn" id="kuraiBtn" onclick="showTab('kurai')">Kuraigal (-)</button>
+    </div>
+
+    <form id="postBoxForm">
+        <label id="input-label">What are we doing well? (Niraigal)</label>
+        <textarea id="feedbackText" placeholder="Share your positive thoughts..." required></textarea>
+        <button type="submit" class="submit-btn">Send to Captain 📩</button>
+    </form>
+</div>
+
+<div class="history-section">
+    <div class="history-header">
+        <span style="font-weight: bold; color: var(--primary);">Message Log</span>
+        <button class="clear-btn" onclick="secureClear()">Admin: Clear All</button>
+    </div>
+    <div id="historyList" class="history-list">
+        </div>
+</div>
+
+<script>
+    // --- SETTINGS ---
+    const adminPassword = "1234"; // CHANGE THIS TO YOUR SECRET PASSWORD
+    let currentTab = 'nirai';
+
+    window.onload = displayHistory;
+
+    function showTab(type) {
+        currentTab = type;
+        const niraiBtn = document.getElementById('niraiBtn');
+        const kuraiBtn = document.getElementById('kuraiBtn');
+        const label = document.getElementById('input-label');
+
+        if (type === 'nirai') {
+            niraiBtn.classList.add('active-nirai');
+            kuraiBtn.classList.remove('active-kurai');
+            label.innerText = "What are we doing well? (Niraigal)";
+        } else {
+            kuraiBtn.classList.add('active-kurai');
+            niraiBtn.classList.remove('active-nirai');
+            label.innerText = "What needs to improve? (Kuraigal)";
+        }
+    }
+
+    document.getElementById('postBoxForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const text = document.getElementById('feedbackText').value;
+        const timestamp = new Date().toLocaleString();
+
+        const newMessage = { type: currentTab, message: text, time: timestamp };
+
+        let history = JSON.parse(localStorage.getItem('teamFeedback')) || [];
+        history.unshift(newMessage);
+        localStorage.setItem('teamFeedback', JSON.stringify(history));
+
+        displayHistory();
+        this.reset();
+        alert("Feedback recorded! Thank you.");
+    });
+
+    function displayHistory() {
+        const historyList = document.getElementById('historyList');
+        const history = JSON.parse(localStorage.getItem('teamFeedback')) || [];
+        
+        if (history.length === 0) {
+            historyList.innerHTML = '<p style="color:#999; text-align:center; font-size:0.9em;">No messages in the log.</p>';
+            return;
+        }
+
+        historyList.innerHTML = '';
+        history.forEach(item => {
+            const div = document.createElement('div');
+            div.className = `history-item ${item.type === 'nirai' ? 'item-nirai' : 'item-kurai'}`;
+            div.innerHTML = `
+                <strong style="color:${item.type === 'nirai' ? 'var(--success)' : 'var(--danger)'}">
+                    ${item.type === 'nirai' ? 'POS' : 'NEG'}:
+                </strong> 
+                ${item.message}
+                <span class="time">${item.time}</span>
+            `;
+            historyList.appendChild(div);
+        });
+    }
+
+    function secureClear() {
+        // Ask for the password
+        const pass = prompt("Enter Captain's Password to clear history:");
+        
+        if (pass === adminPassword) {
+            if(confirm("Are you sure? This will delete all messages forever.")) {
+                localStorage.removeItem('teamFeedback');
+                displayHistory();
+                alert("History cleared, Captain.");
+            }
+        } else if (pass !== null) {
+            alert("Incorrect password. Access denied.");
+        }
+    }
+</script>
+
+</body>
+</html>
